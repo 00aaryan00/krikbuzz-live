@@ -1,0 +1,27 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Personal notes & prompt (keep local only)
+Krikbuzz_Live_Antigravity_Master_Prompt_Final.md
+LEARNING_LOG.md
+*.tsbuildinfo

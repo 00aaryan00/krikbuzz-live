@@ -1,0 +1,17 @@
+[Unit]
+Description=Krikbuzz Live Backend Service
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/var/www/krikbuzz/backend
+EnvironmentFile=/var/www/krikbuzz/.env
+ExecStart=/usr/bin/node dist/server.js
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

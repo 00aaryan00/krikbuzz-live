@@ -142,6 +142,29 @@ export function App() {
       .catch(() => {});
   }, [token]);
 
+  const showWicketNotification = useCallback(async (title: string, body: string) => {
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        await reg.showNotification(title, {
+          body,
+          icon: '/icon.svg',
+          badge: '/icon.svg',
+          tag: 'krikbuzz-wicket',
+        });
+        return;
+      }
+    } catch {
+      // Fallback to Notification constructor on desktop if SW is unavailable
+    }
+    try {
+      new Notification(title, { body, icon: '/icon.svg' });
+    } catch {
+      // Ignore if browser blocks Notification constructor
+    }
+  }, []);
+
   const handleBall = useCallback(
     (ball: BallRecord, updatedMatch?: MatchSummary) => {
       const isNewMatchLoop = Boolean(
@@ -168,10 +191,11 @@ export function App() {
 
       if (ball.is_wicket) {
         setBallFlash({ key: ball.seq, kind: 'wicket', label: 'WICKET!' });
-        if (wicketAlerts && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-          new Notification(`WICKET! ${ball.dismissed_batter ?? ball.striker}`, {
-            body: `Over ${ball.over_number - 1}.${ball.ball_in_over} • Bowled by ${ball.bowler} (${ball.wicket_type ?? 'out'})`,
-          });
+        if (wicketAlerts) {
+          void showWicketNotification(
+            `WICKET! ${ball.dismissed_batter ?? ball.striker}`,
+            `Over ${ball.over_number - 1}.${ball.ball_in_over} • Bowled by ${ball.bowler} (${ball.wicket_type ?? 'out'})`,
+          );
         }
       } else if (ball.batter_runs === 6) {
         setBallFlash({ key: ball.seq, kind: 'six', label: 'SIX! +6' });
@@ -203,7 +227,7 @@ export function App() {
         }
       }
     },
-    [token, match],
+    [token, match, wicketAlerts, showWicketNotification],
   );
 
   const handleReconciledBalls = useCallback((reconciled: BallRecord[]) => {
@@ -359,11 +383,13 @@ export function App() {
     }
     if (Notification.permission === 'granted') {
       setWicketAlerts(true);
+      void showWicketNotification('Wicket Alerts Enabled', 'You will get live notifications whenever a wicket falls.');
       return;
     }
     const perm = await Notification.requestPermission();
     if (perm === 'granted') {
       setWicketAlerts(true);
+      void showWicketNotification('Wicket Alerts Enabled', 'You will get live notifications whenever a wicket falls.');
     }
   };
 

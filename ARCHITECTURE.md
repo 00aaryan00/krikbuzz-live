@@ -44,15 +44,6 @@ frontend/
     api/client.ts              # Typed REST client
     hooks/useMatchSocket.ts    # /ws client with lastSeq dedup, gap recovery & backoff reconnect
     components/AuthModal.tsx   # Accessible login/signup dialog
+    components/PlayerAvatar.tsx # Cartoon player avatar SVGs
     App.tsx                    # Mobile-first live scoreboard, ball feed, predictions, chat, ask UI
-    app.ts                     # Express app factory (security headers, CORS, routes)
-    server.ts                  # HTTP server bootstrap & graceful SIGINT/SIGTERM shutdown
 ```
-
-## Planned Layers (Upcoming Phases)
-
-- **PostgreSQL (Phase 2):** Persistent source of truth for users, matches, sequence-numbered balls, predictions, and chat.
-- **Cricket Scoring Engine (Phase 3):** Pure domain logic for legal balls, extras, overs notation, and run rate.
-- **WebSocket Hub `/ws` (Phase 6):** Race-free reconnect replay (`since=<seq>`) with live buffering and deduplication.
-- **Demo Simulator (Phase 7):** Single-owner delivery generator for match `demo`.
-- **AI Workers (Phase 9–11):** Bounded, non-blocking commentary, moderation, and SQL-grounded "Ask the match".

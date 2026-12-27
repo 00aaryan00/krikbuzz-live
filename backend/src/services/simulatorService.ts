@@ -72,6 +72,7 @@ export class DemoSimulator {
   private readonly onBallRecorded?: (result: RecordedBallResult) => void;
   private lockClient: pg.PoolClient | null = null;
   private timer: NodeJS.Timeout | null = null;
+  private retryTimer: NodeJS.Timeout | null = null;
   private ticking = false;
 
   constructor(options: DemoSimulatorOptions = {}) {
@@ -97,12 +98,35 @@ export class DemoSimulator {
       if (!rows[0]?.acquired) {
         client.release();
         logger.info('demo_simulator_lock_held_elsewhere', { matchId: this.matchId });
+        if (!this.retryTimer) {
+          this.retryTimer = setTimeout(() => {
+            this.retryTimer = null;
+            void this.start().catch((retryErr) => {
+              logger.error('demo_simulator_retry_failed', {
+                matchId: this.matchId,
+                error: retryErr instanceof Error ? retryErr.message : String(retryErr),
+              });
+            });
+          }, 5000);
+          this.retryTimer.unref();
+        }
         return false;
+      }
+
+      if (this.retryTimer) {
+        clearTimeout(this.retryTimer);
+        this.retryTimer = null;
       }
 
       this.lockClient = client;
       this.lockClient.on('error', (err) => {
         logger.error('demo_simulator_lock_client_error', { error: err.message });
+        if (this.timer) {
+          clearInterval(this.timer);
+          this.timer = null;
+        }
+        this.lockClient = null;
+        void this.start().catch(() => {});
       });
 
       this.timer = setInterval(() => {
@@ -151,6 +175,10 @@ export class DemoSimulator {
   }
 
   public async stop(): Promise<void> {
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;

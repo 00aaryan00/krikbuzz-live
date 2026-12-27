@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -19,7 +21,7 @@ export function createApp(deps: AppDeps = {}) {
   const app = express();
 
   app.disable('x-powered-by');
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: false }));
   app.use(
     cors({
       origin: env.CORS_ORIGIN.split(',').map((origin) => origin.trim()),
@@ -38,6 +40,18 @@ export function createApp(deps: AppDeps = {}) {
       onChatMessage: deps.onChatMessage,
     }),
   );
+
+  const frontendDist = path.resolve(process.cwd(), '../frontend/dist');
+  const frontendIndex = path.join(frontendDist, 'index.html');
+  if (fs.existsSync(frontendIndex)) {
+    app.use(express.static(frontendDist));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api') || req.path.startsWith('/ws')) {
+        return next();
+      }
+      res.sendFile(frontendIndex);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);
